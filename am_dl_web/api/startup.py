@@ -44,15 +44,15 @@ def build_services(settings, client, jobs):
     widevine, device = WidevineClient(client, LicenseLog()), playready_device()
     playready = PlayReadyClient(client, device) if device else None
     if not widevine.device and not playready:
-        log.warning('devices/ is empty. Put a .wvd or .prd file there to make it functional.')
-    elif not widevine.device:
-        log.warning('No .wvd file in devices. Only music videos will work.')
+        raise ValueError('devices/ is empty. Put a .wvd or .prd file there.')
+    if not widevine.device:
+        log.warning('No .wvd file in devices. Using PlayReady for everything.')
     elif not playready:
         log.warning('No .prd file in devices. Music videos are limited to 1080p.')
     return Services(
         settings, developer, catalog,
-        AudioService(AudioAcquirer(client, developer, account, playback, widevine), jobs),
-        AtmosService(AtmosAcquirer(client, developer, account, catalog, assets, widevine), jobs),
+        AudioService(AudioAcquirer(client, developer, account, playback, widevine, playready), jobs),
+        AtmosService(AtmosAcquirer(client, developer, account, catalog, assets, widevine, playready), jobs),
         MusicVideoService(VideoAcquirer(client, developer, account, playback, widevine, playready), jobs),
         (settings.api_token, settings.user_token))
 

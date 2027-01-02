@@ -11,6 +11,7 @@ PREFETCH_PAYLOADS = frozenset((
     bytes.fromhex('000000000000000073312f6531202020'),
     base64.b64decode('AAAAOHBzc2gAAAAA7e+LqXnWSs6jyCfc1R0h7QAAABgSEAAAAAAAAAAAczEvZTEgICBI88aJmwY='),
 ))
+PLAYREADY_PREFETCH = 'AAAAAAAAAABzMS9lMSAgIA=='.encode('utf-16-le')
 
 AUDIO_SESSION_KEY_INFO = 'com.apple.hls.AudioSessionKeyInfo'
 AUDIO_ASSET_METADATA = 'com.apple.hls.audioAssetMetadata'
@@ -40,12 +41,13 @@ def key_from_uri(uri):
 
 def _is_prefetch(key):
     try:
-        return base64.b64decode(key.kid) in PREFETCH_PAYLOADS
+        payload = base64.b64decode(key.kid)
+        return payload in PREFETCH_PAYLOADS or PLAYREADY_PREFETCH in payload
     except (binascii.Error, ValueError):
         return False
 
 
-def session_uri(sessions, variant):
+def session_uri(sessions, variant, key_format):
     key_info = _decode(sessions, AUDIO_SESSION_KEY_INFO)
     asset_metadata = _decode(sessions, AUDIO_ASSET_METADATA)
     if key_info is None or asset_metadata is None:
@@ -56,20 +58,20 @@ def session_uri(sessions, variant):
         return None
     for drm_id in entry.get('AUDIO-SESSION-KEY-IDS') or []:
         if drm_id != '1':
-            widevine = (key_info.get(drm_id) or {}).get(WIDEVINE)
-            if isinstance(widevine, dict) and widevine.get('URI'):
-                return widevine['URI']
+            item = (key_info.get(drm_id) or {}).get(key_format)
+            if isinstance(item, dict) and item.get('URI'):
+                return item['URI']
     return None
 
 
-async def _playlist_key(client, stream_url):
+async def _playlist_key(client, stream_url, key_format):
     uris = []
     for row in await media_playlist(client, stream_url):
         if row.startswith(hls.SEGMENT):
             break
         if row.startswith(hls.KEY):
             item = hls.attributes(row[len(hls.KEY):])
-            if item.get('KEYFORMAT', '').lower() == WIDEVINE and item.get('URI'):
+            if item.get('KEYFORMAT', '').lower() == key_format and item.get('URI'):
                 uris.append(item['URI'])
     if not uris:
         raise ServiceError('no key information found in media playlist')
@@ -80,10 +82,10 @@ async def _playlist_key(client, stream_url):
     raise ServiceError('only the prefetch key was found in the media playlist')
 
 
-async def content_key(client, stream_url, sessions, variant):
-    uri = session_uri(sessions, variant)
+async def content_key(client, stream_url, sessions, variant, key_format=WIDEVINE):
+    uri = session_uri(sessions, variant, key_format)
     if uri:
         key = key_from_uri(uri)
         if not _is_prefetch(key):
             return key
-    return await _playlist_key(client, stream_url)
+    return await _playlist_key(client, stream_url, key_format)

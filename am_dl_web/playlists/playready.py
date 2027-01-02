@@ -2,6 +2,7 @@ import base64
 import binascii
 from dataclasses import dataclass
 import struct
+from uuid import UUID
 
 from am_dl_web.core.errors import ServiceError
 from am_dl_web.playlists import hls
@@ -41,12 +42,26 @@ def wrm_header(uri):
     raise ServiceError('no WRM header record in playready object')
 
 
+def from_uri(uri):
+    return PlayReadyKey(uri, wrm_header(uri))
+
+
+def from_widevine(key):
+    try:
+        kid = base64.b64encode(UUID(bytes=base64.b64decode(key.kid, validate=True)).bytes_le).decode('ascii')
+    except ValueError:
+        raise ServiceError('invalid playready key ID') from None
+    return PlayReadyKey(f'{key.uri_prefix},{key.kid}', (
+        '<WRMHEADER xmlns="http://schemas.microsoft.com/DRM/2007/03/PlayReadyHeader" version="4.3.0.0"><DATA><PROTECTINFO><KIDS>'
+        f'<KID ALGID="AESCBC" VALUE="{kid}"></KID></KIDS></PROTECTINFO></DATA></WRMHEADER>'))
+
+
 def parse(rows):
     for row in rows:
         if row.startswith(hls.KEY):
             key = hls.attributes(row[len(hls.KEY):])
             if key.get('KEYFORMAT') == KEYFORMAT:
-                return PlayReadyKey(key.get('URI', ''), wrm_header(key.get('URI', '')))
+                return from_uri(key.get('URI', ''))
     raise ServiceError('no playready key in playlist')
 
 
