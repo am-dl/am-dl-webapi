@@ -2,7 +2,7 @@ from http.cookiejar import CookieJar, DefaultCookiePolicy
 import logging
 import time
 
-import httpx
+import httpx2
 
 from am_dl_web.core.errors import RateLimited
 
@@ -14,7 +14,7 @@ BROWSER_USER_AGENT = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537
                       'Chrome/91.0.4472.124 Safari/537.36')
 
 
-class AppleClient(httpx.AsyncClient):
+class AppleClient(httpx2.AsyncClient):
     clock = staticmethod(time.monotonic)
 
     def __init__(self, **options):
@@ -37,7 +37,7 @@ class AppleClient(httpx.AsyncClient):
 def apple_client(transport=None):
     return AppleClient(
         transport=transport, http2=transport is None, trust_env=False, follow_redirects=True, max_redirects=10,
-        timeout=httpx.Timeout(60, connect=15, pool=None),
-        limits=httpx.Limits(max_connections=None, max_keepalive_connections=20),
+        timeout=httpx2.Timeout(60, connect=15, pool=None),
+        limits=httpx2.Limits(max_connections=None, max_keepalive_connections=20),
         cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
         headers={'Accept-Encoding': 'gzip'})

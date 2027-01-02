@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-import httpx
+import httpx2
 
 from am_dl_web.core import urls
 from am_dl_web.core.errors import ServiceError
@@ -22,7 +22,7 @@ class PlayReadyClient:
         for number, key_system in enumerate(KEY_SYSTEMS, 1):
             try:
                 return await self._try(key_system, adam_id, playlist_key, token, user_token)
-            except (ServiceError, httpx.HTTPError) as error:
+            except (ServiceError, httpx2.HTTPError) as error:
                 log.warning('[license] playready attempt=%d failed (%s)', number, type(error).__name__)
                 if number == len(KEY_SYSTEMS):
                     raise

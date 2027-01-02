@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import logging
 
-import httpx
+import httpx2
 
 from am_dl_web.core.errors import ServiceError
 from am_dl_web.net.fetch import fetch_text
@@ -25,7 +25,7 @@ class AcquiredVideo:
 def step(name):
     try:
         yield
-    except (ServiceError, httpx.HTTPError) as error:
+    except (ServiceError, httpx2.HTTPError) as error:
         raise ServiceError(f'{name}: {error or type(error).__name__}') from None
 
 

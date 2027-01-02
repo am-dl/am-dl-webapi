@@ -4,7 +4,7 @@ import json
 import re
 import time
 
-import httpx
+import httpx2
 
 from am_dl_web.core import urls
 from am_dl_web.core.errors import ServiceError
@@ -37,7 +37,7 @@ def script_urls(html):
 async def _read(client, url, **headers):
     try:
         response = await client.get(url, headers={'User-Agent': USER_AGENT, **headers})
-    except httpx.HTTPError:
+    except httpx2.HTTPError:
         return ''
     return response.content.decode('utf-8', 'replace') if response.status_code == 200 else ''
 

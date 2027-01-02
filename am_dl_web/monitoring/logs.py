@@ -23,5 +23,5 @@ def configure():
     handler = logging.StreamHandler()
     handler.setFormatter(LineFormatter(color))
     logging.basicConfig(level=logging.INFO, handlers=[handler])
-    for name in ('httpx', 'httpcore', 'hpack'):
+    for name in ('httpx2', 'httpcore2', 'hpack'):
         logging.getLogger(name).setLevel(logging.ERROR)
