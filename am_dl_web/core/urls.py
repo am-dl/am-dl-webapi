@@ -1,0 +1,5 @@
+SITE = 'https://music.apple.com'
+CATALOG = 'https://amp-api.music.apple.com/v1/'
+ASSETS = CATALOG + 'play/assets'
+PLAYBACK = 'https://play.music.apple.com/WebObjects/MZPlay.woa/wa/webPlayback'
+LICENSE = 'https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/acquireWebPlaybackLicense'
